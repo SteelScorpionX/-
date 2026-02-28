@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סידור משמרות - ד"ר צ'יפ</title>
+<style>
+  /* עיצוב כללי משודרג - דף ראשי */
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+    transition: all 0.2s ease-in-out;
+  }
+
+  h1 { font-size: 38px; margin-bottom: 5px; color: #222; }
+  h2 { font-size: 20px; margin-top: 0; margin-bottom: 25px; color: #666; font-weight: 300; }
+
+  /* בחירת תאריך */
+  .date-picker-section { 
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    display: inline-block;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    margin-bottom: 25px;
+  }
+  .date-picker-section label { font-weight: bold; margin-left: 10px; }
+  .date-picker-section input { 
+    padding: 8px; 
+    border: 1px solid #ddd; 
+    border-radius: 6px;
+    outline: none;
+  }
+
+  /* כלי הטבלה - מותאם למובייל */
+  .table-wrapper {
+    width: 100%;
+    max-width: 1000px;
+    margin: auto;
+    overflow-x: auto; /* מאפשר גלילה בטלפון */
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  }
+
+  table {
+    width: 100%;
+    min-width: 700px; /* מבטיח שהטבלה לא תתכווץ מדי בטלפון */
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  th, td {
+    border: 1px solid #ddd;
+    padding: 8px 4px;
+    vertical-align: top;
+    position: relative;
+  }
+  
+  /* צבעים מקוריים של המשתמש */
+  th { background-color: #ff7a00; color: white; font-size: 17px; padding: 15px 0; }
+  .day-date { display: block; font-size: 14px; font-weight: normal; margin-top: 4px; }
+
+  .morning, .morning .shift-title { background-color: #cfe2ff; }
+  .double, .double .shift-title { background-color: #fff3b0; }
+  .evening, .evening .shift-title { background-color: #cfe2ff; }
+
+  .duplicate-warning { background-color: #ffcccc !important; border: 2px solid red !important; }
+
+  .shift-title { 
+    font-weight: bold; 
+    font-size: 18px; 
+    vertical-align: middle;
+    width: 80px;
+    border-left: 2px solid #333;
+  }
+
+  /* לוגיקת שישי המקורית */
+  .friday-col {
+    background-color: #cfe2ff !important;
+    border-bottom: none !important;
+    border-top: none !important;
+    vertical-align: middle;
+    padding: 0;
+  }
+  .shabbat-shalom {
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 80px;
+    color: #555;
+  }
+
+  /* כפתורי הוספה/הסרה בתוך תא */
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 5px;
+    padding-bottom: 5px;
+  }
+  .btn-small {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid #ccc; background: white;
+    cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: 0.2s; color: #666;
+  }
+  .btn-small:hover { background: #333; color: white; border-color: #333; }
+
+  .worker-option {
+    display: flex; flex-direction: column;
+    margin-bottom: 6px; align-items: center;
+    background: rgba(255,255,255,0.4);
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .worker-option select { 
+    width: 92%; 
+    padding: 4px; 
+    font-weight: bold; 
+    font-size: 13px; 
+    border: 1px solid #bbb;
+    border-radius: 4px;
+  }
+  .worker-option input { 
+    width: 88%; 
+    padding: 3px; 
+    font-size: 11px; 
+    border: 1px solid #ddd; 
+    margin-top: 3px; 
+    border-radius: 3px;
+    outline: none;
+  }
+
+  /* כפתורי פעולה בתחתית */
+  .buttons-container { 
+    margin: 30px auto 60px; 
+    display: flex; 
+    flex-wrap: wrap; 
+    justify-content: center; 
+    gap: 10px;
+    max-width: 90%;
+  }
+  button.main-btn {
+    padding: 12px 24px; 
+    font-size: 15px; 
+    font-weight: bold;
+    cursor: pointer; 
+    background: #333; 
+    color: white;
+    border-radius: 8px; 
+    border: none;
+    transition: transform 0.1s, background 0.2s;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  button.main-btn:active { transform: scale(0.95); }
+  button.whatsapp-btn { background-color: #25D366; }
+  button.random-btn { background-color: #6c5ce7; }
+  button.btn-clear { background-color: #d63031; }
+
+  /* התאמה לווטסאפ - ערוך למניעת גלילה */
+  .whatsapp-mode { background-color: white !important; margin: 0 !important; padding: 5px !important; }
+  .whatsapp-mode .table-wrapper { box-shadow: none; border-radius: 0; overflow: visible; width: 100% !important; }
+  .whatsapp-mode table { width: 100% !important; min-width: 0 !important; border: 2px solid #333; table-layout: fixed; }
+  .whatsapp-mode th, .whatsapp-mode td { border: 1.5px solid #333 !important; padding: 4px 1px !important; }
+  .whatsapp-mode .friday-col { border-top: none !important; border-bottom: none !important; }
+  .whatsapp-mode .controls, 
+  .whatsapp-mode .buttons-container:not(.whatsapp-toggle-only), 
+  .whatsapp-mode .date-picker-section { display: none !important; }
+  .whatsapp-mode .buttons-container.whatsapp-toggle-only { display: flex; margin-top: 20px; }
+  .whatsapp-mode h1 { font-size: 28px; display: block !important; margin-bottom: 0; }
+  .whatsapp-mode h2 { font-size: 16px; display: block !important; margin-top: 5px; }
+  .whatsapp-mode th { font-size: 13px !important; padding: 8px 0 !important; }
+  .whatsapp-mode .shift-title { font-size: 14px !important; width: 40px !important; }
+  .whatsapp-mode .day-date { font-size: 10px !important; }
+  .whatsapp-mode .worker-option { padding: 1px; margin-bottom: 2px; }
+  .whatsapp-mode .worker-option select {
+    appearance: none; -webkit-appearance: none;
+    border: none !important; background: transparent !important;
+    text-align: center; font-size: 14px !important; width: 100%; cursor: default;
+    color: #333; font-weight: bold; padding: 0;
+  }
+  .whatsapp-mode .worker-option input {
+    border: none; background: transparent;
+    text-align: center; font-size: 10px !important; width: 100%; font-style: normal;
+    color: #555; padding: 0; margin: 0;
+  }
+  .whatsapp-mode .worker-option input::placeholder { color: transparent; }
+  .whatsapp-mode .shabbat-shalom { font-size: 14px !important; min-height: 50px; }
+
+  /* מודאלים */
+  #workerModal, #randomModal {
+    display: none; position: fixed; z-index: 1000;
+    left: 0; top: 0; width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.6);
+    backdrop-filter: blur(3px);
+  }
+  .modal-content {
+    background-color: white; margin: 15vh auto; padding: 25px;
+    border-radius: 15px; width: 85%; max-width: 350px; text-align: right;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  }
+  .worker-list-item {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 8px;
+    border-bottom: 1px solid #eee; padding: 8px 0;
+  }
+  .remove-worker-btn { color: #d63031; cursor: pointer; font-weight: bold; border: none; background: none; font-size: 18px; }
+</style>
+</head>
+<body id="pageBody">
+
+<h1>ד"ר צ'יפ</h1>
+<h2>סידור משמרות שבועי</h2>
+
+<div class="date-picker-section">
+  <label>בחר יום ראשון:</label>
+  <input type="date" id="startDatePicker" onchange="updateDates()">
+</div>
+
+<div class="table-wrapper">
+  <table id="shiftsTable">
+    <thead>
+      <tr>
+        <th style="width: 85px;">משמרת</th>
+        <th id="day-0">א' <span class="day-date"></span></th>
+        <th id="day-1">ב' <span class="day-date"></span></th>
+        <th id="day-2">ג' <span class="day-date"></span></th>
+        <th id="day-3">ד' <span class="day-date"></span></th>
+        <th id="day-4">ה' <span class="day-date"></span></th>
+        <th id="day-5">ו' <span class="day-date"></span></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="buttons-container" id="mainButtons">
+  <button class="main-btn btn-clear" onclick="clearAll()">נקה הכל</button>
+  <button class="main-btn" onclick="openWorkerModal()">עריכת עובדים</button>
+  <button class="main-btn random-btn" onclick="openRandomModal()">שיבוץ אקראי</button>
+  <button class="main-btn whatsapp-btn" onclick="toggleWhatsappMode()">עיצוב ל-WhatsApp</button>
+  <button class="main-btn" onclick="window.print()">הדפס PDF</button>
+</div>
+
+<div class="buttons-container whatsapp-toggle-only" style="display:none;" id="backButton">
+  <button class="main-btn" onclick="toggleWhatsappMode()">חזור לעריכה</button>
+</div>
+
+<div id="workerModal">
+  <div class="modal-content">
+    <h3>ניהול רשימת עובדים</h3>
+    <div id="workerListContainer"></div>
+    <div style="margin-top: 15px; display: flex; gap: 5px;">
+      <input type="text" id="newWorkerName" placeholder="שם עובד חדש..." style="flex-grow:1; padding: 8px; border:1px solid #ddd; border-radius:4px;">
+      <button onclick="addNewWorker()" style="padding: 8px 12px; background:#333; color:white; border:none; border-radius:4px; cursor:pointer;">הוסף</button>
+    </div>
+    <br>
+    <button onclick="closeWorkerModal()" style="width: 100%; padding: 10px; cursor: pointer; background:#f4f4f4; border:1px solid #ddd; border-radius:6px; font-weight:bold;">סגור</button>
+  </div>
+</div>
+
+<div id="randomModal">
+  <div class="modal-content">
+    <h3>בחר עובדים לשיבוץ אקראי</h3>
+    <div id="randomCheckboxes" style="max-height: 200px; overflow-y: auto; text-align: right; margin-bottom: 15px;"></div>
+    <button onclick="generateRandomSchedule()" style="width: 100%; padding: 12px; background: #6c5ce7; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">שבץ!</button>
+    <button onclick="closeRandomModal()" style="width: 100%; padding: 10px; margin-top: 8px; cursor: pointer; border: none; background: #eee; border-radius:8px;">ביטול</button>
+  </div>
+</div>
+
+<script>
+// הגנה מפני רענון הדף בטעות
+window.addEventListener('beforeunload', function (e) {
+    // ההודעה הסטנדרטית של הדפדפן תופיע למשתמש
+    e.preventDefault();
+    e.returnValue = ''; 
+});
+let workers = JSON.parse(localStorage.getItem('workersList')) || ["אסף", "נדב", "תום", "צביקה"];
+const days = ["sun", "mon", "tue", "wed", "thu", "fri"];
+
+function toggleWhatsappMode() {
+    const body = document.getElementById('pageBody');
+    const isWhatsapp = body.classList.toggle('whatsapp-mode');
+    document.getElementById('backButton').style.display = isWhatsapp ? 'flex' : 'none';
+    document.getElementById('mainButtons').style.display = isWhatsapp ? 'none' : 'flex';
+}
+
+function saveAll() {
+    const tableData = [];
+    document.querySelectorAll('#shiftsTable tbody tr').forEach((tr) => {
+        const rowData = [];
+        tr.querySelectorAll('td:not(.shift-title)').forEach((td) => {
+            const cellData = [];
+            td.querySelectorAll('.worker-option').forEach(div => {
+                cellData.push({
+                    name: div.querySelector('select').value,
+                    note: div.querySelector('input').value
+                });
+            });
+            rowData.push(cellData);
+        });
+        tableData.push(rowData);
+    });
+    localStorage.setItem('shiftsData', JSON.stringify(tableData));
+    localStorage.setItem('workersList', JSON.stringify(workers));
+    localStorage.setItem('selectedDate', document.getElementById('startDatePicker').value);
+}
+
+function updateDates() {
+    const startDateVal = document.getElementById('startDatePicker').value;
+    if (!startDateVal) return;
+    const startDate = new Date(startDateVal);
+    for (let i = 0; i < 6; i++) {
+        const current = new Date(startDate);
+        current.setDate(startDate.getDate() + i);
+        const formatted = current.getDate().toString().padStart(2, '0') + '/' + (current.getMonth() + 1).toString().padStart(2, '0');
+        const dayNames = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
+        document.getElementById(`day-${i}`).innerHTML = `${dayNames[i]}' <span class="day-date">${formatted}</span>`;
+    }
+    saveAll();
+}
+
+function checkConflicts() {
+    document.querySelectorAll('select').forEach(s => s.classList.remove('duplicate-warning'));
+    for (let col = 1; col <= 6; col++) {
+        const selects = document.querySelectorAll(`#shiftsTable tr td:nth-child(${col + 1}) select`);
+        const names = {};
+        selects.forEach(s => { if (s.value) names[s.value] = (names[s.value] || 0) + 1; });
+        selects.forEach(s => { if (s.value && names[s.value] > 1) s.classList.add('duplicate-warning'); });
+    }
+}
+
+function createWorkerRow(name = "", note = "") {
+  const div = document.createElement('div');
+  div.className = 'worker-option';
+  const select = document.createElement('select');
+  select.onchange = () => { checkConflicts(); saveAll(); };
+  updateSelectOptions(select, name);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = 'הערה...';
+  input.value = note;
+  input.oninput = saveAll;
+  div.appendChild(select);
+  div.appendChild(input);
+  return div;
+}
+
+function updateSelectOptions(select, selectedValue = "") {
+  let options = '<option value=""></option>';
+  workers.forEach(w => {
+    const isSelected = w === selectedValue ? 'selected' : '';
+    options += `<option value="${w}" ${isSelected}>${w}</option>`;
+  });
+  select.innerHTML = options;
+}
+
+function refreshAllSelects() {
+  document.querySelectorAll('.worker-option select').forEach(select => {
+    updateSelectOptions(select, select.value);
+  });
+  checkConflicts();
+}
+
+function addWorker(btn) {
+  const container = btn.closest('td');
+  container.insertBefore(createWorkerRow(), container.querySelector('.controls'));
+  saveAll();
+}
+
+function removeWorker(btn) {
+  const container = btn.closest('td');
+  const rows = container.querySelectorAll('.worker-option');
+  if (rows.length > 1) { rows[rows.length - 1].remove(); checkConflicts(); saveAll(); }
+}
+
+function init() {
+  const tbody = document.querySelector("#shiftsTable tbody");
+  tbody.innerHTML = "";
+  const shiftTypes = [
+    { id: 'morning', label: 'בוקר', class: 'morning' },
+    { id: 'double', label: 'כפולה', class: 'double' },
+    { id: 'evening', label: 'ערב', class: 'evening' }
+  ];
+
+  shiftTypes.forEach((shift) => {
+    const tr = document.createElement("tr");
+    tr.className = shift.class;
+    tr.innerHTML = `<td class="shift-title">${shift.label}</td>`;
+
+    days.forEach((day) => {
+      const td = document.createElement("td");
+      if (day === "fri") {
+        td.className = "friday-col";
+        if (shift.id === "morning") {
+          td.appendChild(createWorkerRow());
+          td.appendChild(createWorkerRow());
+          td.innerHTML += `<div class="controls"><button class="btn-small" onclick="addWorker(this)">+</button><button class="btn-small" onclick="removeWorker(this)">-</button></div>`;
+        } else if (shift.id === "double") {
+          td.innerHTML = `<div class="shabbat-shalom"><span>שבת שלום!</span></div>`;
+        }
+      } else {
+        td.appendChild(createWorkerRow());
+        td.appendChild(createWorkerRow());
+        td.innerHTML += `<div class="controls"><button class="btn-small" onclick="addWorker(this)">+</button><button class="btn-small" onclick="removeWorker(this)">-</button></div>`;
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  const savedDate = localStorage.getItem('selectedDate');
+  if (savedDate) { document.getElementById('startDatePicker').value = savedDate; updateDates(); }
+  
+  const savedShifts = JSON.parse(localStorage.getItem('shiftsData'));
+  if (savedShifts) {
+      const rows = tbody.querySelectorAll('tr');
+      savedShifts.forEach((row, rIdx) => {
+          const cells = rows[rIdx].querySelectorAll('td:not(.shift-title)');
+          row.forEach((cellData, cIdx) => {
+              const td = cells[cIdx];
+              if (!td || (td.classList.contains('friday-col') && rIdx > 0)) return;
+              td.querySelectorAll('.worker-option').forEach(el => el.remove());
+              cellData.forEach(item => {
+                  td.insertBefore(createWorkerRow(item.name, item.note), td.querySelector('.controls'));
+              });
+          });
+      });
+  }
+  checkConflicts();
+}
+
+function openWorkerModal() { renderWorkerList(); document.getElementById('workerModal').style.display = 'block'; }
+function closeWorkerModal() { document.getElementById('workerModal').style.display = 'none'; refreshAllSelects(); saveAll(); }
+function renderWorkerList() {
+  const container = document.getElementById('workerListContainer');
+  container.innerHTML = "";
+  workers.forEach((worker, index) => {
+    container.innerHTML += `<div class="worker-list-item"><span>${worker}</span><button class="remove-worker-btn" onclick="removeWorkerFromList(${index})">✕</button></div>`;
+  });
+}
+function addNewWorker() {
+  const input = document.getElementById('newWorkerName');
+  if (input.value.trim() && !workers.includes(input.value.trim())) {
+    workers.push(input.value.trim());
+    input.value = "";
+    renderWorkerList();
+    saveAll();
+  }
+}
+function removeWorkerFromList(index) { workers.splice(index, 1); renderWorkerList(); }
+function clearAll() {
+  if (confirm("למחוק הכל?")) {
+      document.querySelectorAll("select").forEach(s => s.selectedIndex = 0);
+      document.querySelectorAll("input[type='text']").forEach(i => i.value = "");
+      checkConflicts(); saveAll();
+  }
+}
+
+function openRandomModal() {
+    const container = document.getElementById('randomCheckboxes');
+    container.innerHTML = "";
+    workers.forEach(w => {
+        container.innerHTML += `<div><label><input type="checkbox" value="${w}" checked> ${w}</label></div>`;
+    });
+    document.getElementById('randomModal').style.display = 'block';
+}
+function closeRandomModal() { document.getElementById('randomModal').style.display = 'none'; }
+
+function generateRandomSchedule() {
+    const selectedWorkers = Array.from(document.querySelectorAll('#randomCheckboxes input:checked')).map(i => i.value);
+    if (selectedWorkers.length < 2) { alert("בחר לפחות 2 עובדים לשיבוץ"); return; }
+    
+    clearAllNoConfirm();
+    const rows = document.querySelectorAll('#shiftsTable tbody tr');
+    
+    for (let dayIdx = 0; dayIdx < 6; dayIdx++) {
+        let pool = [...selectedWorkers];
+        const morningTd = rows[0].querySelectorAll('td:not(.shift-title)')[dayIdx];
+        const morningSelects = morningTd.querySelectorAll('select');
+        morningSelects.forEach(sel => {
+            if (pool.length === 0) pool = [...selectedWorkers];
+            const randomIndex = Math.floor(Math.random() * pool.length);
+            sel.value = pool.splice(randomIndex, 1)[0];
+        });
+
+        if (dayIdx < 5) {
+            const eveningTd = rows[2].querySelectorAll('td:not(.shift-title)')[dayIdx];
+            const eveningSelects = eveningTd.querySelectorAll('select');
+            const morningNames = Array.from(morningSelects).map(s => s.value);
+            let eveningPool = selectedWorkers.filter(w => !morningNames.includes(w));
+            
+            eveningSelects.forEach(sel => {
+                if (eveningPool.length === 0) return;
+                const randomIndex = Math.floor(Math.random() * eveningPool.length);
+                sel.value = eveningPool.splice(randomIndex, 1)[0];
+            });
+        }
+    }
+    checkConflicts(); saveAll(); closeRandomModal();
+}
+
+function clearAllNoConfirm() {
+    document.querySelectorAll("select").forEach(s => s.selectedIndex = 0);
+    document.querySelectorAll("input[type='text']").forEach(i => i.value = "");
+}
+
+init();
+</script>
+</body>
+</html>
